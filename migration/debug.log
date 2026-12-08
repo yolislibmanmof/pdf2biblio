@@ -1,0 +1,57 @@
+2026-12-07 20:02:28 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1&_=1796652119588
+2026-12-07 20:02:28 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:02:28 ACTION meta
+2026-12-07 20:02:28 auth ok uid=1
+2026-12-07 20:02:28 token ok
+2026-12-07 20:02:28 json out meta
+2026-12-07 20:02:28 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:02:28 ACTION queue
+2026-12-07 20:02:28 auth ok uid=1
+2026-12-07 20:02:28 token ok
+2026-12-07 20:02:28 queue restore 0
+2026-12-07 20:02:28 json out queue
+2026-12-07 20:28:53 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:28:53 ACTION bulk_extract
+2026-12-07 20:28:53 auth ok uid=1
+2026-12-07 20:28:53 token ok
+2026-12-07 20:28:53 upload ok bytes=4438053
+2026-12-07 20:28:54 extract done engine=smalot phpcli=/opt/alt/php83/usr/bin/php pages=200
+2026-12-07 20:29:03 map done title=19.-Bahan-Ajar-Biomedik | isbn=9786237607175 | pub=Wineka Media | place=Malang | year=2019
+2026-12-07 20:29:03 cover done
+2026-12-07 20:29:03 json out bulk_extract
+2026-12-07 20:29:03 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:29:03 ACTION bulk_extract
+2026-12-07 20:29:03 auth ok uid=1
+2026-12-07 20:29:03 token ok
+2026-12-07 20:29:03 upload ok bytes=4659873
+2026-12-07 20:29:03 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1&t=254ac50a4e65b6a62c7a9d17aa69f922&action=cover&k=afa6dcf0370ce1f3
+2026-12-07 20:29:03 ACTION cover
+2026-12-07 20:29:03 auth FAIL
+2026-12-07 20:29:03 json out cover
+2026-12-07 20:29:04 extract done engine=smalot phpcli=/opt/alt/php83/usr/bin/php pages=192
+2026-12-07 20:29:05 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:29:05 ACTION bulk_extract
+2026-12-07 20:29:05 auth FAIL
+2026-12-07 20:29:05 json out bulk_extract
+2026-12-07 20:29:06 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:29:06 ACTION bulk_extract
+2026-12-07 20:29:06 auth FAIL
+2026-12-07 20:29:06 json out bulk_extract
+2026-12-07 20:29:07 map done title=16.Ebook Etika dan Hukum | isbn=9786238856121 | pub=PT MEDIA PUSTAKA INDO | place=Cilacap | year=2023
+2026-12-07 20:29:07 cover done
+2026-12-07 20:29:07 json out bulk_extract
+2026-12-07 20:29:08 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:29:08 ACTION bulk_extract
+2026-12-07 20:29:08 auth FAIL
+2026-12-07 20:29:08 json out bulk_extract
+2026-12-07 20:29:08 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1&t=254ac50a4e65b6a62c7a9d17aa69f922&action=cover&k=cd09a674adcc6f98
+2026-12-07 20:29:08 ACTION cover
+2026-12-07 20:29:08 auth FAIL
+2026-12-07 20:29:08 json out cover
+2026-12-07 20:29:18 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:29:24 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:29:26 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1
+2026-12-07 20:29:26 ACTION bulk_extract
+2026-12-07 20:29:26 auth FAIL
+2026-12-07 20:29:26 json out bulk_extract
+2026-12-07 20:29:26 BOOT main ok PHP=8.3.37 uri=/perpus/admin/plugin_container.php?mod=bibliography&id=0bcf26cb5942c9eef905b155ceb73e19&ajaxload=1

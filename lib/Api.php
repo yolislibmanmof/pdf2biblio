@@ -28,26 +28,31 @@ class Api
         self::$obLevel = ob_get_level();
         ob_start();
 
-        if (session_status() === PHP_SESSION_NONE) {
-            if (class_exists('\SLiMS\Session\Factory')) {
-                try {
-                    $driver = config('customSession', \SLiMS\Session\Driver\Files::class);
-                    \SLiMS\Session\Factory::use($driver)->start('admin');
-                } catch (\Throwable $e) {
-                    @session_start();
-                }
-            } else {
-                $ses = SB . 'admin/default/session.inc.php';
-                if (is_file($ses)) {
-                    $sanitizer = new class {
-                        public function cleanUp(array $filter = [], array $exception = []) {}
-                    };
-                    require $ses;
-                } else {
-                    @session_start();
-                }
-            }
+if (session_status() === PHP_SESSION_NONE) {
+    $via = 'factory';
+    if (class_exists('\SLiMS\Session\Factory')) {
+        try {
+            \SLiMS\Session\Factory::use(config('customSession', \SLiMS\Session\Driver\Files::class))->start('admin');
+        } catch (\Throwable $e) {
+            self::lg('session Factory GAGAL: ' . $e->getMessage());
         }
+    }
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        // Fallback WAJIB samakan nama cookie + path sesi admin SLiMS.
+        // session_start() polos = PHPSESSID = sesi kosong = 401.
+        $via = 'fallback';
+        @ini_set('session.use_cookies', true);
+        @session_cache_limiter('nocache');
+        @session_name(defined('COOKIES_NAME') ? COOKIES_NAME : 'SenayanAdmin');
+        @session_set_cookie_params(86400, (defined('SWB') ? SWB : '/') . 'admin/');
+        @session_start();
+    }
+    self::lg('session via=' . $via
+        . ' name=' . session_name()
+        . ' id=' . substr(session_id(), 0, 8)
+        . ' cookie=' . (isset($_COOKIE[session_name()]) ? 'ada' : 'TIDAK_ADA')
+        . ' keys=[' . implode(',', array_keys($_SESSION ?: [])) . ']');
+}
 
         // Body JSON (bulk_save) TIDAK mengisi $_REQUEST/$_POST di PHP.
         if (!isset($_REQUEST['action'])
