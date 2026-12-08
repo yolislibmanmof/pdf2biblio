@@ -1,5 +1,6 @@
 <?php
 namespace PDF2Biblio;
+require_once __DIR__ . '/Cataloger.php';
 
 /**
  * PDF2Biblio — perkayaan metadata & cover (v2.5.0 FINAL).
@@ -26,6 +27,15 @@ class Enricher
         self::$httpErr = '';
         $log = [];
         $d['_covers'] = [];
+
+        // BARU: OL + Google Books diambil paralel saat ada ISBN (±2x lebih cepat).
+        if (($d['isbn'] ?? '') !== '') {
+            self::prefetch([
+                'https://openlibrary.org/api/books?bibkeys=ISBN:' . rawurlencode((string)$d['isbn']) . '&format=json&jscmd=data',
+                'https://www.googleapis.com/books/v1/volumes?q=isbn:' . $d['isbn'] . '&maxResults=1',
+            ]);
+        }
+
         $ol = null;
         if (($d['isbn'] ?? '') !== '') {
             $ol = self::olData((string)$d['isbn']);
@@ -40,7 +50,11 @@ class Enricher
         if (($d['publisher'] ?? '') === '' || ($d['place'] ?? '') === '' || ($d['isbn'] ?? '') === ''
             || empty($d['subjects']) || ($d['year'] ?? '') === '') {
             $gb = self::google($d);
-            if ($gb) { self::fill($d, $gb, 'GB'); $log[] = 'Google Books: data dilengkapi.'; }
+            if ($gb) {
+                $d['_gbcats'] = (array)($gb['subjects'] ?? []); // BARU: kategori mentah untuk DDC
+                self::fill($d, $gb, 'GB');
+                $log[] = 'Google Books: data dilengkapi.';
+            }
         }
 
         if ($wantCover) {
@@ -48,6 +62,10 @@ class Enricher
             $log[] = $src ? "Cover: $src." : 'Cover: tidak ditemukan.';
         }
         if (self::$httpErr !== '') { $log[] = self::$httpErr; self::$httpErr = ''; }
+
+        // BARU: rapikan subjek (EN→ID), isi DDC kosong, bentuk nomor panggil Perpusnas.
+        $log = array_merge($log, Cataloger::finalize($d));
+
         $d['confidence'] = Extractor::score($d);
         return $log;
     }
@@ -297,6 +315,45 @@ class Enricher
             '/etc/pki/tls/certs/ca-bundle.crt',
         ] as $p) { if (is_file($p)) return $p; }
         return '';
+    }
+
+        /** Prefetch paralel OL+GB (best-effort; hasil masuk cache api_*.cache yang sama). */
+    private static function prefetch(array $urls): void
+    {
+        if (!function_exists('curl_multi_init')) return;
+        $todo = [];
+        foreach ($urls as $u) {
+            if (array_key_exists($u, self::$cache)) continue;
+            $key = self::$cacheDir !== '' ? self::$cacheDir . '/api_' . sha1($u) . '.cache' : '';
+            if ($key !== '' && is_file($key) && (int)@filemtime($key) > time() - self::CACHE_TTL) continue;
+            $todo[$u] = $key;
+        }
+        if (!$todo) return;
+        $mh = curl_multi_init(); $handles = []; $ca = self::caFile();
+        foreach ($todo as $u => $key) {
+            $ch = curl_init($u);
+            $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+                CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_USERAGENT => 'PDF2Biblio/2.6 (SLiMS; +https://github.com/yolislibmanmof/pdf2biblio)',
+                CURLOPT_SSL_VERIFYPEER => $ca !== '', CURLOPT_SSL_VERIFYHOST => $ca !== '' ? 2 : 0];
+            if ($ca !== '') $opt[CURLOPT_CAINFO] = $ca;
+            curl_setopt_array($ch, $opt);
+            curl_multi_add_handle($mh, $ch);
+            $handles[] = [$ch, $u, $key];
+        }
+        $running = null; $t0 = microtime(true);
+        do { curl_multi_exec($mh, $running); curl_multi_select($mh, 0.2); }
+        while ($running > 0 && microtime(true) - $t0 < 12);
+        foreach ($handles as [$ch, $u, $key]) {
+            $b = curl_multi_getcontent($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            if (is_string($b) && $b !== '' && $code >= 200 && $code < 300) {
+                self::$cache[$u] = $b;
+                if ($key !== '') @file_put_contents($key, $b);
+            }
+            curl_multi_remove_handle($mh, $ch); curl_close($ch);
+        }
+        curl_multi_close($mh);
     }
 
     private static function http(string $url): ?string

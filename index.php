@@ -188,8 +188,34 @@ $badge = fn($ok, $label) => '<span class="p2b-badge ' . ($ok ? 'ok' : 'bad') . '
         g += '<div class="p2b-src">Sumber → ' + esc(src || '-') + ' | PDF: ' + esc(row.pdf_name) + ' (' + row.pdf_pages + ' hlm)</div>';
         dr.innerHTML = '<td colspan="12">' + g + '</td>';
 
+        // BARU: nomor panggil gaya Perpusnas hidup (mirror aturan server).
+        const ART = ['a','an','the','sebuah','suatu','si','sang','para'];
+        const pnCall = r => {
+            const cls = String(r.classification || '').trim();
+            if (!cls) return '';
+            let a = String(r.author || '').split(';')[0].split(',')[0]
+                .replace(/^(Prof\.?|Dr\.?|Drs\.?|Dra\.?|Ir\.?|Hj?\.?|KH\.?)\s+/i, '')
+                .replace(/\b(dkk\.?|et\s+al\.?)\s*$/i, '').trim();
+            let w = '';
+            if (a) {
+                if (/^(Tim|Panitia|Lembaga|Badan|Kementerian|Universitas|Institut|Fakultas|Yayasan|Perpustakaan|PT|CV)\b/i.test(a)) {
+                    w = a.replace(/^(PT\.?|CV\.?|Tim|The)\s+/i, '').split(/\s+/).find(x => x.replace(/[^\p{L}]/gu, '').length >= 3) || '';
+                } else {
+                    w = a.split(/\s+/).filter(x => x && !/^[A-Z]\.$|^(S|M)\./.test(x)).pop() || '';
+                }
+            }
+            if (!w) { const t = String(r.title || '').split(/\s+/); w = t.find(x => !ART.includes(x.toLowerCase())) || t[0] || ''; }
+            const cut = w.replace(/[^\p{L}]/gu, '').slice(0, 3).toUpperCase();
+            const tw = String(r.title || '').split(/\s+/).find(x => !ART.includes(x.toLowerCase())) || '';
+            const tl = (tw.replace(/^[^\p{L}\p{N}]+/u, '')[0] || '').toLowerCase();
+            return (cls + ' ' + cut + ' ' + tl).replace(/\s+/g, ' ').trim();
+        };
         const bind = inp => inp.addEventListener('input', () => {
             row[inp.dataset.k] = inp.dataset.k === 'subjects' ? inp.value.split(',').map(s=>s.trim()).filter(Boolean) : inp.value;
+            if (['author','title','classification'].includes(inp.dataset.k) && (row.sources || {}).call_number !== 'FILE') {
+                row.call_number = pnCall(row);
+                const ci = dr.querySelector('input[data-k="call_number"]'); if (ci) ci.value = row.call_number;
+            }
         });
         tr.querySelectorAll('input,textarea').forEach(bind);
         dr.querySelectorAll('input,textarea').forEach(bind);
@@ -305,7 +331,11 @@ $badge = fn($ok, $label) => '<span class="p2b-badge ' . ($ok ? 'ok' : 'bad') . '
         } catch(e){ log('Riwayat batch gagal: ' + e.message, 'warn'); }
     }
     $('p2bBatches').addEventListener('click', () => {
-        $('p2bReset').addEventListener('click', async () => {
+        const p = $('p2bBatchPanel');
+        p.classList.toggle('p2b-hidden');
+        if (!p.classList.contains('p2b-hidden')) refreshBatches();
+    });
+    $('p2bReset').addEventListener('click', async () => {
         if (!confirm('Reset mesin parse?\nSemua bendera crash dihapus dan PHP CLI dideteksi ulang.\nAntrian & bibliografi tidak disentuh.')) return;
         const btn = $('p2bReset'); btn.disabled = true;
         try {
@@ -314,10 +344,6 @@ $badge = fn($ok, $label) => '<span class="p2b-badge ' . ($ok ? 'ok' : 'bad') . '
             log(r.msg || (r.ok ? 'Reset mesin parse selesai.' : 'Reset gagal.'), r.ok ? 'ok' : 'err');
         } catch(e){ log('Reset mesin parse gagal: ' + e.message, 'err'); }
         btn.disabled = false;
-    });
-        const p = $('p2bBatchPanel');
-        p.classList.toggle('p2b-hidden');
-        if (!p.classList.contains('p2b-hidden')) refreshBatches();
     });
     $('p2bCsv').addEventListener('click', () => {
         if (!lastBatch) return;

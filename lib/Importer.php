@@ -294,7 +294,16 @@ class Importer
         $topicNames = [];
         $subs = is_array($r['subjects'] ?? null) ? $r['subjects'] : explode(',', (string)($r['subjects'] ?? ''));
         foreach (array_slice(array_filter(array_map('trim', $subs)), 0, 8) as $s) {
-            $tid = self::master($dbs, 'mst_topic', 'topic_id', 'topic', mb_substr((string)$s, 0, 60), ['topic_type' => 't']);
+            $s = mb_substr((string)$s, 0, 60);
+            $tid = 0;
+            // BARU: pakai tajuk yang sudah ada (EN/ID dianggap sama) — cegah duplikat topik.
+            if (class_exists('\PDF2Biblio\Cataloger')) {
+                foreach (array_merge([$s], Cataloger::topicAlias($s)) as $cand) {
+                    $row = self::one($dbs, "SELECT topic_id FROM mst_topic WHERE LOWER(topic)='" . self::e($dbs, mb_strtolower($cand)) . "' LIMIT 1");
+                    if ($row) { $tid = (int)$row['topic_id']; break; }
+                }
+            }
+            if (!$tid) $tid = self::master($dbs, 'mst_topic', 'topic_id', 'topic', $s, ['topic_type' => 't']);
             if ($tid) { self::ins($dbs, 'biblio_topic', ['biblio_id'=>$bid, 'topic_id'=>$tid, 'level'=>1, 'input_date'=>$now, 'last_update'=>$now]); $topicNames[] = $s; }
         }
 

@@ -1,5 +1,6 @@
 <?php
 namespace PDF2Biblio;
+require_once __DIR__ . '/Cataloger.php';
 
 /**
  * PDF2Biblio — ekstraksi bibliografi dari PDF (v2.5.0).
@@ -239,10 +240,15 @@ class Extractor
         $d['collation'] = trim($d['pages'] . ' hlm.' . ($dim ? '; ' . $dim : ''));
         if ($d['pages'] !== '') $d['sources']['pages'] = 'PDF';
 
-        // ---- EDISI / SERI ----
-        $ed = self::grab('/(?:Edisi|Edition)\s*(?:ke[-\s]?)?([0-9]{1,2}|[IVXivx]{1,5}|Pertama|Kedua|Ketiga|Keempat|Kelima|Revisi|Revised|Baru)/iu', $copy);
-        $d['edition'] = self::normEdition($ed);
-        $d['series'] = self::grab('/(?:Seri|Series)\s*[:\-]\s*([^\r\n]{3,80})/iu', $copy);
+        // ---- EDISI / CETAKAN / SERI (cerdas) ----
+        $ep = Cataloger::editionPrint($copy, $all);
+        $d['edition'] = $ep['edition'];
+        if ($d['edition'] !== '') $d['sources']['edition'] = 'PDF';
+        $d['_print_history'] = $ep['history'];
+        $d['series'] = self::grab('/(?:Seri|Series)\s*[:\-]?\s*([^\r\n]{3,80})/iu', $copy);
+        if ($d['series'] === '') $d['series'] = self::grab('/\b((?:Advances in|Lecture Notes in|Studies in|Progress in|Topics in|Methods in)\s+[A-Z][^\r\n]{3,80})/u', $all);
+        $vol = self::grab('/\b(?:Vol(?:ume)?\.?|V\.)\s*(\d{1,4})\b/iu', $copy);
+        if ($vol !== '' && $d['series'] !== '' && stripos($d['series'], $vol) === false) $d['series'] .= ' ; v. ' . $vol;
 
         // ---- SUBJEK ----
         $subs = [];
@@ -262,21 +268,21 @@ class Extractor
         $desc = trim((string)preg_replace('/\s+/u', ' ', strip_tags($desc)));
         if (mb_strlen($desc) > 1500) $desc = mb_substr($desc, 0, 1500) . '…';
 
-        // ---- KLASIFIKASI / NOMOR PANGGIL ----
+        // ---- KLASIFIKASI / NOMOR PANGGIL (gaya Perpusnas) ----
         $class = self::grab('/(?:DDC|Dewey|Klasifikasi(?:\s+DDC)?)\s*[:\-]?\s*(\d{3}(?:\.\d+)?)/iu', $copy);
+        if ($class !== '') $d['sources']['classification'] = 'KDT';
         if ($class === '' && $fp['class'] !== '') { $class = $fp['class']; $d['sources']['classification'] = 'FILE'; }
-        $d['classification'] = $class;
-        $call = $fp['call'] !== '' ? $fp['call'] : $class;
-        if ($call !== '') {
-            $a3 = '';
-            if ($authors) {
-                $words = (array)preg_split('/\s+/u', $authors[0]);
-                $words = array_values(array_filter($words, fn($w) => !self::isDegree($w)));
-                $last = end($words);
-                if ($last) $a3 = strtoupper(mb_substr((string)$last, 0, 3));
-            }
-            $t1 = $d['title'] !== '' ? strtolower(mb_substr($d['title'], 0, 1)) : '';
-            $d['call_number'] = trim($call . ($a3 ? ' ' . $a3 : '') . ($t1 ? ' ' . $t1 : ''));
+        if ($class === '') {
+            $inf = Cataloger::inferClass($d['title'], $d['subjects'], $desc);
+            if ($inf) { $class = $inf['class']; $d['sources']['classification'] = 'INFER'; $log[] = 'DDC ' . $inf['class'] . ' disarankan dari kata "' . $inf['hit'] . '" — verifikasi pustakawan.'; }
+        }
+        $d['classification'] = Cataloger::validClass($class);
+        if ($fp['call'] !== '') {
+            $d['call_number'] = $fp['call'];
+            $d['sources']['call_number'] = 'FILE';
+        } else {
+            $d['call_number'] = Cataloger::callNumber($d['classification'], $d['author'], $d['title']);
+            if ($d['call_number'] !== '') $d['sources']['call_number'] = 'PNRI';
         }
 
         // ---- BAHASA ----
@@ -290,8 +296,7 @@ class Extractor
         if ($desc !== '') $notes[] = $desc;
         $notes[] = 'Diimpor dari PDF: ' . $orig . ($total ? " ($total hlm. PDF)" : '') . ' — PDF2Biblio ' . date('Y-m-d H:i');
         if (count($allIsbn) > 1) $notes[] = 'ISBN lain: ' . implode(', ', array_slice($allIsbn, 1));
-        $cet = self::grab('/(Cetakan[^\r\n]{0,60})/iu', $copy);
-        if ($cet !== '') $notes[] = $cet;
+        if (!empty($d['_print_history'])) $notes[] = $d['_print_history'];
         $editor = self::grab('/(?:Editor|Penyunting)\s*[:\-]\s*([^\r\n]{3,120})/iu', $copy);
         if ($editor !== '' && $d['author'] !== '' && stripos($d['author'], $editor) === false) $notes[] = 'Editor: ' . $editor;
         $d['notes'] = mb_substr(implode("\n", $notes), 0, 2000);
@@ -303,7 +308,7 @@ class Extractor
 
     public static function score(array $d): int
     {
-        $w = ['title'=>20,'author'=>18,'isbn'=>15,'publisher'=>14,'year'=>10,'place'=>6,'pages'=>5,'subjects'=>5,'notes'=>4,'call_number'=>3];
+        $w = ['title'=>18,'author'=>16,'isbn'=>14,'publisher'=>12,'year'=>9,'place'=>5,'pages'=>4,'subjects'=>6,'notes'=>3,'call_number'=>4,'classification'=>6,'edition'=>3];
         $s = 0;
         foreach ($w as $k => $v) if (!empty($d[$k])) $s += $v;
         return min(100, $s);
